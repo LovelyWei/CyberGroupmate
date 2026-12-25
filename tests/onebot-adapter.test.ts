@@ -212,6 +212,26 @@ describe("OneBotAdapter", () => {
         nc.dispose();
     });
 
+    it("should not tag outbound message acks with the bot account as senderUserId", async () => {
+        const nc = makeNC();
+        const adapter = new OneBotAdapter(makeConfig(), nc);
+
+        // @ts-expect-error - override private method for focused ack inspection
+        adapter.callAction = async () => ({ message_id: 7 });
+
+        // @ts-expect-error - invoke private send path for ack inspection
+        const direct = await adapter.sendMessage("onebot:group:42", "hello", {}) as Record<string, unknown>;
+        assert.equal(direct.senderUserId, undefined);
+        assert.deepEqual(direct.mentions, []);
+
+        // @ts-expect-error - invoke private native-action path for ack inspection
+        const native = await adapter.callNapCatNativeAction("send_group_msg", { group_id: 42, message: "hello" }) as Record<string, unknown>;
+        assert.equal(native.senderUserId, undefined);
+        assert.deepEqual(native.mentions, []);
+
+        nc.dispose();
+    });
+
     it("should resolve numeric download refs through get_msg image URLs", async () => {
         const nc = makeNC();
         const adapter = new OneBotAdapter(makeConfig(), nc);

@@ -878,7 +878,9 @@ export class OneBotAdapter implements PlatformAdapter {
             const mentions = outgoingOneBotMentions(preparedParams.message, preparedParams.auto_escape === true);
             if (targetChatId?.includes("group:")) assertNoAccidentalTextMention(preparedParams.message, mentions.length > 0);
             const ack = await this.callAction(normalizedAction, preparedParams);
-            return { ...(ack as object), mentions, senderUserId: `onebot:${this.config.selfId}` };
+            // 出站消息的发送者就是 agent 本人；不要把平台自身账号 ID 回填成 senderUserId，
+            // 否则宿主会把它当作普通联系人的 userId 写入消息/人物档案。
+            return { ...(ack as object), mentions };
         }
         return this.callAction(normalizedAction, preparedParams);
     }
@@ -1034,16 +1036,16 @@ export class OneBotAdapter implements PlatformAdapter {
         const preparedMessage = await this.prepareOutgoingMessage(message, opts);
         const mentions = outgoingOneBotMentions(preparedMessage);
         if (parsed.groupId != null) assertNoAccidentalTextMention(message, mentions.length > 0);
-        const withProvenance = async (result: Promise<unknown>) => ({ ...(await result as object), mentions, senderUserId: `onebot:${this.config.selfId}` });
+        const withMentions = async (result: Promise<unknown>) => ({ ...(await result as object), mentions });
         if (parsed.groupId != null) {
-            return withProvenance(this.callAction("send_group_msg", {
+            return withMentions(this.callAction("send_group_msg", {
                 group_id: Number(parsed.groupId),
                 message: preparedMessage,
             }));
         }
         if (parsed.rawId.startsWith("private:")) {
             const userId = parsed.rawId.slice("private:".length);
-            return withProvenance(this.callAction("send_private_msg", {
+            return withMentions(this.callAction("send_private_msg", {
                 user_id: Number(userId),
                 message: preparedMessage,
             }));

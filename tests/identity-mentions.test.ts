@@ -101,7 +101,7 @@ it("blocks accidental text @ before sending and preserves CQ mentions when addin
             { type: "reply", data: { id: "1" } }, { type: "at", data: { qq: "222" } }, { type: "text", data: { text: " /cmd" } },
         ]);
         assert.deepEqual(ack.mentions, [{ userId: "onebot:222" }]);
-        assert.equal(ack.senderUserId, "onebot:999");
+        assert.equal(ack.senderUserId, undefined);
         const literal = await (adapter as any).sendMessage(chatId, [{ type: "text", data: { text: "@Noah /cmd" } }], {});
         assert.deepEqual(literal.mentions, []);
         assert.deepEqual(outgoingOneBotMentions("[CQ:at,name=Noah,qq=222]"), [{ userId: "onebot:222" }]);
